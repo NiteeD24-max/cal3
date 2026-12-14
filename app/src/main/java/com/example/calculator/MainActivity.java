@@ -1,99 +1,155 @@
-package com.example.calculator;
-
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
-
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-
 public class MainActivity extends AppCompatActivity {
-    Integer n1;
+    EditText display;
+
+    double firstNumber = 0;
+    double secondNumber = 0;
+
+    String operator = "";
+    boolean newNumber = true;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-        EditText text=findViewById(R.id.text);
-        Button btn9=findViewById(R.id.btn9);
-        Button btn8=findViewById(R.id.btn8);
-        Button btn7=findViewById(R.id.btn7);
-        Button btn6=findViewById(R.id.btn6);
-        Button btn5=findViewById(R.id.btn5);
-        Button btn4=findViewById(R.id.btn4);
-        Button btn3=findViewById(R.id.btn3);
-        Button btn2=findViewById(R.id.btn2);
-        Button btn1=findViewById(R.id.btn1);
-        Button btn0=findViewById(R.id.btn0);
-        Button equalbtn=findViewById(R.id.equalbtn);
-        Button clear=findViewById(R.id.clearbtn);
-        Button minusbtn=findViewById(R.id.minusbtn);
-        Button plusbtn=findViewById(R.id.plusbtn);
-        Button multiplybtn=findViewById(R.id.multiplybtn);
-        Button dividebtn=findViewById(R.id.dividebtn);
-        btn0.setOnClickListener(v -> {
-            text.setText("0");
+        display = findViewById(R.id.display);
+        int[] numberIds = {
+                R.id.btn0, R.id.btn1, R.id.btn2,
+                R.id.btn3, R.id.btn4, R.id.btn5,
+                R.id.btn6, R.id.btn7, R.id.btn8,
+                R.id.btn9
+        };
+
+        for (int id : numberIds) {
+            Button b = findViewById(id);
+
+            b.setOnClickListener(v -> {
+                String number = b.getText().toString();
+
+                if (newNumber || display.getText().toString().equals("0")) {
+                    display.setText(number);
+                    newNumber = false;
+                } else {
+                    display.append(number);
+                }
+            });
+        }
+        Button dot = findViewById(R.id.btnDot);
+
+        dot.setOnClickListener(v -> {
+            if (newNumber) {
+                display.setText("0.");
+                newNumber = false;
+            } else if (!display.getText().toString().contains(".")) {
+                display.append(".");
+            }
         });
-        btn1.setOnClickListener(v -> {
-            text.setText("1");
+        setOperator(R.id.btnAdd, "+");
+        setOperator(R.id.btnSubtract, "-");
+        setOperator(R.id.btnMultiply, "*");
+        setOperator(R.id.btnDivide, "/");
+        Button equal = findViewById(R.id.btnEqual);
+
+        equal.setOnClickListener(v -> calculate());
+        Button clear = findViewById(R.id.btnC);
+
+        clear.setOnClickListener(v -> {
+            display.setText("0");
+            firstNumber = 0;
+            secondNumber = 0;
+            operator = "";
+            newNumber = true;
         });
-        btn2.setOnClickListener(v -> {
-            text.setText("2");
-        });
-        btn3.setOnClickListener(v -> {
-            text.setText("3");
-        });
-        btn4.setOnClickListener(v -> {
-            text.setText("4");
-        });
-        btn5.setOnClickListener(v -> {
-            text.setText("5");
-        });
-        btn6.setOnClickListener(v -> {
-            text.setText("6");
-        });
-        btn7.setOnClickListener(v -> {
-            text.setText("7");
-        });
-        btn8.setOnClickListener(v -> {
-            text.setText("8");
-        });
-        btn9.setOnClickListener(v -> {
-            text.setText("9");
-        });
-        clear.setOnClickListener(v->{
-            text.getText().clear();
+        Button sign = findViewById(R.id.btnSign);
+
+        sign.setOnClickListener(v -> {
+            double value = getDisplayValue();
+            value = -value;
+            display.setText(format(value));
+            newNumber = false;
         });
 
-        plusbtn.setOnClickListener(v -> {
-            n1=Integer.parseInt(text.getText().toString());
-            text.setText("");
+        Button percent = findViewById(R.id.btnPercent);
 
-        });
-        minusbtn.setOnClickListener(v -> {
-            n1=Integer.parseInt(text.getText().toString());
-            text.setText("");
-
-        });
-        multiplybtn.setOnClickListener(v -> {
-            n1=Integer.parseInt(text.getText().toString());
-            text.setText("");
-
-        });
-        dividebtn.setOnClickListener(v -> {
-            n1=Integer.parseInt(text.getText().toString());
-            text.setText("");
-
-        });
-
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
+        percent.setOnClickListener(v -> {
+            double value = getDisplayValue();
+            value = value / 100;
+            display.setText(format(value));
+            newNumber = true;
         });
     }
+    void setOperator(int id, String op) {
+        Button button = findViewById(id);
+        button.setOnClickListener(v -> {
+
+            firstNumber = getDisplayValue();
+
+            operator = op;
+
+            newNumber = true;
+        });
+    }
+    void calculate() {
+
+        if (operator.isEmpty() || newNumber) {
+            return;
+        }
+
+        secondNumber = getDisplayValue();
+
+        double result = 0;
+
+        switch (operator) {
+
+            case "+":
+                result = firstNumber + secondNumber;
+                break;
+
+            case "-":
+                result = firstNumber - secondNumber;
+                break;
+
+            case "*":
+                result = firstNumber * secondNumber;
+                break;
+
+            case "/":
+                if (secondNumber == 0) {
+                    display.setText("Cannot divide by 0");
+                    operator = "";
+                    newNumber = true;
+                    return;
+                }
+                result = firstNumber / secondNumber;
+                break;
+        }
+
+        display.setText(format(result));
+
+        firstNumber = result;
+        operator = "";
+        newNumber = true;
+    }
+    double getDisplayValue() {
+        try {
+            return Double.parseDouble(
+                    display.getText().toString()
+            );
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+    String format(double value) {
+
+        if (value == (long) value) {
+            return String.valueOf((long) value);
+        }
+
+        return String.valueOf(value);
+    }
 }
+          
